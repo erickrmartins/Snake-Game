@@ -13,10 +13,13 @@ public class GamePanel extends JPanel implements ActionListener {
     final int x[] = new int[GAME_UNITS];
     final int y[] = new int[GAME_UNITS];
     int applesEaten;
-    int bodyParts = 5;
+    int inicialBodyParts = 5;
+    int bodyParts = inicialBodyParts;
     int appleX;
     int appleY;
     Direction direction = Direction.RIGHT;
+    static boolean gameOver = false;
+    static boolean gameWon = false;
     boolean running = false;
     Timer timer;
     Random random;
@@ -35,6 +38,25 @@ public class GamePanel extends JPanel implements ActionListener {
         running = true;
         timer = new Timer(DELAY, this);
         timer.start();
+    }
+
+    public void restart() {
+        timer.stop();
+        gameOver = false;
+        running = false;
+
+        //Reset stats
+        bodyParts = inicialBodyParts;
+        applesEaten = 0;
+        direction = Direction.RIGHT;
+
+        //Start position of the snake
+        for (int i = 0; i < GAME_UNITS; i++) {
+            x[i] = 0;
+            y[i] = 0;
+        }
+
+        start();
     }
 
     public void paint(Graphics g) {
@@ -76,13 +98,33 @@ public class GamePanel extends JPanel implements ActionListener {
             g.drawString(text, (WIDTH - metrics.stringWidth(text)) / 2, g.getFont().getSize());
         }
         else {
-            gameOver(g);
+            if (gameWon) {
+                gameWon(g);
+            }
+            else {
+                gameOver(g);
+            }
         }
     }
 
     public void newApple() {
-        appleX = random.nextInt((int)(WIDTH/UNIT_SIZE)) * UNIT_SIZE;
-        appleY = random.nextInt((int)(HEIGHT/UNIT_SIZE)) * UNIT_SIZE;
+        boolean ready = true;
+        int randomX = 0;
+        int randomY = 0;
+        while(ready) {
+            ready = false;
+            randomX = random.nextInt((int) (WIDTH / UNIT_SIZE)) * UNIT_SIZE;
+            randomY = random.nextInt((int) (HEIGHT / UNIT_SIZE)) * UNIT_SIZE;
+
+            // checks if apple is inside the snake's body
+            for (int i = bodyParts; i > 0; i--) {
+                if (randomX == x[i] && randomY == y[i]) {
+                    ready = true;
+                }
+            }
+        }
+        appleX = randomX;
+        appleY = randomY;
     }
 
     public void move() {
@@ -107,10 +149,19 @@ public class GamePanel extends JPanel implements ActionListener {
          }
     }
 
+    public void checkWin() {
+        if (applesEaten == GAME_UNITS) {
+            gameWon = true;
+            running = false;
+            timer.stop();
+        }
+    }
+
     public void checkApple() {
         if (x[0] == appleX && y[0] == appleY) {
-            bodyParts++;
             applesEaten++;
+            checkWin();
+            bodyParts++;
             newApple();
         }
     }
@@ -124,7 +175,7 @@ public class GamePanel extends JPanel implements ActionListener {
         }
 
         //CHECK IF HEAD COLLIDES WITH BORDERS
-        if (x[0] < 0 || x[0] > WIDTH || y[0] < 0 || y[0] > HEIGHT) {
+        if (x[0] < 0 || x[0] >= WIDTH || y[0] < 0 || y[0] >= HEIGHT) {
             running = false;
         }
 
@@ -133,19 +184,53 @@ public class GamePanel extends JPanel implements ActionListener {
         }
     }
 
-    public void gameOver(Graphics g) {
+    public void gameWon(Graphics g) {
         // Score text
         g.setColor(Color.red);
         g.setFont(new Font("Arial", Font.BOLD, 25));
         FontMetrics metrics1 = getFontMetrics(g.getFont());
         String textScore = "Score: " + applesEaten;
-        g.drawString(textScore, (WIDTH - metrics1.stringWidth(textScore)) / 2, HEIGHT / 3 * 2);
+        g.drawString(textScore, (WIDTH - metrics1.stringWidth(textScore)) / 2, HEIGHT / 3);
+
+        // Game win text
+        g.setColor(Color.red);
+        g.setFont(new Font("Arial", Font.BOLD, 75));
+        FontMetrics metrics2 = getFontMetrics(g.getFont());
+        String textGameOver = "You Won!!!";
+        g.drawString(textGameOver, (WIDTH - metrics2.stringWidth(textGameOver)) / 2, HEIGHT  / 2);
+
+        // Draw retry text
+        g.setColor(Color.lightGray);
+        g.setFont(new Font("Arial", Font.BOLD, 25));
+        FontMetrics metrics3 = getFontMetrics(g.getFont());
+        String textRetry = "Press any key to restart";
+        g.drawString(textRetry, (WIDTH - metrics3.stringWidth(textRetry)) / 2, HEIGHT  / 3 * 2);
+    }
+
+    public void gameOver(Graphics g) {
+        gameOver = true;
+
+        // Score text
+        g.setColor(Color.red);
+        g.setFont(new Font("Arial", Font.BOLD, 25));
+        FontMetrics metrics1 = getFontMetrics(g.getFont());
+        String textScore = "Score: " + applesEaten;
+        g.drawString(textScore, (WIDTH - metrics1.stringWidth(textScore)) / 2, HEIGHT / 3);
+
         // Game over text
         g.setColor(Color.red);
         g.setFont(new Font("Arial", Font.BOLD, 75));
         FontMetrics metrics2 = getFontMetrics(g.getFont());
         String textGameOver = "Game Over";
         g.drawString(textGameOver, (WIDTH - metrics2.stringWidth(textGameOver)) / 2, HEIGHT  / 2);
+
+        // Draw retry text
+        g.setColor(Color.lightGray);
+        g.setFont(new Font("Arial", Font.BOLD, 25));
+        FontMetrics metrics3 = getFontMetrics(g.getFont());
+        String textRetry = "Press any key to restart";
+        g.drawString(textRetry, (WIDTH - metrics3.stringWidth(textRetry)) / 2, HEIGHT  / 3 * 2);
+
     }
 
     @Override
@@ -160,27 +245,32 @@ public class GamePanel extends JPanel implements ActionListener {
 
     public class MyKeyAdapter extends KeyAdapter {
         public void keyPressed(KeyEvent e) {
-            switch (e.getKeyCode()) {
-                case KeyEvent.VK_LEFT:
-                    if (direction != Direction.RIGHT) {
-                        direction = Direction.LEFT;
-                    }
-                    break;
-                case KeyEvent.VK_RIGHT:
-                    if (direction != Direction.LEFT) {
-                        direction = Direction.RIGHT;
-                    }
-                    break;
-                case KeyEvent.VK_UP:
-                    if (direction != Direction.DOWN) {
-                        direction = Direction.UP;
-                    }
-                    break;
-                case KeyEvent.VK_DOWN:
-                    if (direction != Direction.UP) {
-                        direction = Direction.DOWN;
-                    }
-                    break;
+            if (!gameOver) {
+                switch (e.getKeyCode()) {
+                    case KeyEvent.VK_LEFT:
+                        if (direction != Direction.RIGHT) {
+                            direction = Direction.LEFT;
+                        }
+                        break;
+                    case KeyEvent.VK_RIGHT:
+                        if (direction != Direction.LEFT) {
+                            direction = Direction.RIGHT;
+                        }
+                        break;
+                    case KeyEvent.VK_UP:
+                        if (direction != Direction.DOWN) {
+                            direction = Direction.UP;
+                        }
+                        break;
+                    case KeyEvent.VK_DOWN:
+                        if (direction != Direction.UP) {
+                            direction = Direction.DOWN;
+                        }
+                        break;
+                }
+            }
+            else {
+                restart();
             }
         }
     }
