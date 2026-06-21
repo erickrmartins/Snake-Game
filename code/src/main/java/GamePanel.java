@@ -9,7 +9,7 @@ public class GamePanel extends JPanel implements ActionListener {
     static final int HEIGHT = 600;
     static final int UNIT_SIZE = 25;
     static final int GAME_UNITS = ((WIDTH *  HEIGHT) / UNIT_SIZE);
-    static final int DELAY = 75;
+    static final int DELAY = 65;
     final int x[] = new int[GAME_UNITS];
     final int y[] = new int[GAME_UNITS];
     int applesEaten;
@@ -18,6 +18,7 @@ public class GamePanel extends JPanel implements ActionListener {
     int appleX;
     int appleY;
     Direction direction = Direction.RIGHT;
+    static boolean moved = false;
     static boolean gameOver = false;
     static boolean gameWon = false;
     boolean running = false;
@@ -239,6 +240,7 @@ public class GamePanel extends JPanel implements ActionListener {
             move();
             checkApple();
             checkCollisions();
+            moved = false;
         }
         repaint();
     }
@@ -246,27 +248,33 @@ public class GamePanel extends JPanel implements ActionListener {
     public class MyKeyAdapter extends KeyAdapter {
         public void keyPressed(KeyEvent e) {
             if (!gameOver) {
-                switch (e.getKeyCode()) {
-                    case KeyEvent.VK_LEFT:
-                        if (direction != Direction.RIGHT) {
-                            direction = Direction.LEFT;
-                        }
-                        break;
-                    case KeyEvent.VK_RIGHT:
-                        if (direction != Direction.LEFT) {
-                            direction = Direction.RIGHT;
-                        }
-                        break;
-                    case KeyEvent.VK_UP:
-                        if (direction != Direction.DOWN) {
-                            direction = Direction.UP;
-                        }
-                        break;
-                    case KeyEvent.VK_DOWN:
-                        if (direction != Direction.UP) {
-                            direction = Direction.DOWN;
-                        }
-                        break;
+                if (!moved) {
+                    switch (e.getKeyCode()) {
+                        case KeyEvent.VK_LEFT:
+                            if (direction != Direction.RIGHT) {
+                                direction = Direction.LEFT;
+                                moved = true;
+                            }
+                            break;
+                        case KeyEvent.VK_RIGHT:
+                            if (direction != Direction.LEFT) {
+                                direction = Direction.RIGHT;
+                                moved = true;
+                            }
+                            break;
+                        case KeyEvent.VK_UP:
+                            if (direction != Direction.DOWN) {
+                                direction = Direction.UP;
+                                moved = true;
+                            }
+                            break;
+                        case KeyEvent.VK_DOWN:
+                            if (direction != Direction.UP) {
+                                direction = Direction.DOWN;
+                                moved = true;
+                            }
+                            break;
+                    }
                 }
             }
             else {
