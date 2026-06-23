@@ -8,17 +8,20 @@ public class GamePanel extends JPanel implements ActionListener {
     static final int  WIDTH = 600;
     static final int HEIGHT = 600;
     static final int UNIT_SIZE = 25;
-    static final int GAME_UNITS = ((WIDTH *  HEIGHT) / UNIT_SIZE);
-    static final int DELAY = 65;
+    static final int GAME_UNITS = (WIDTH / UNIT_SIZE) * (HEIGHT / UNIT_SIZE);
+    static final int DELAY = 60;
     final int x[] = new int[GAME_UNITS];
     final int y[] = new int[GAME_UNITS];
     int applesEaten;
+    static int highScore;
+    static boolean isRecord;
     int inicialBodyParts = 5;
     int bodyParts = inicialBodyParts;
     int appleX;
     int appleY;
     Direction direction = Direction.RIGHT;
     static boolean moved = false;
+    static boolean begin = false;
     static boolean gameOver = false;
     static boolean gameWon = false;
     boolean running = false;
@@ -31,10 +34,25 @@ public class GamePanel extends JPanel implements ActionListener {
         this.setBackground(Color.black);
         this.setFocusable(true);
         this.addKeyListener(new MyKeyAdapter());
-        start();
     }
 
-    public void start() {
+    public void start(Graphics g) {
+        // Draw name of the game
+        g.setColor(Color.red);
+        g.setFont(new Font("Arial", Font.BOLD, 75));
+        FontMetrics metrics = getFontMetrics(g.getFont());
+        String text = "Snake Game";
+        g.drawString(text, (WIDTH - metrics.stringWidth(text)) / 2, HEIGHT / 2);
+
+        // Draw the start button
+        g.setColor(Color.lightGray);
+        g.setFont(new Font("Arial", Font.BOLD, 25));
+        FontMetrics metrics3 = getFontMetrics(g.getFont());
+        String textRetry = "Press any key to start";
+        g.drawString(textRetry, (WIDTH - metrics3.stringWidth(textRetry)) / 2, HEIGHT  / 3 * 2);
+    }
+
+    public void startGame() {
         newApple();
         running = true;
         timer = new Timer(DELAY, this);
@@ -45,6 +63,7 @@ public class GamePanel extends JPanel implements ActionListener {
         timer.stop();
         gameOver = false;
         running = false;
+        isRecord = false;
 
         //Reset stats
         bodyParts = inicialBodyParts;
@@ -57,12 +76,17 @@ public class GamePanel extends JPanel implements ActionListener {
             y[i] = 0;
         }
 
-        start();
+        startGame();
     }
 
     public void paint(Graphics g) {
         super.paint(g);
-        draw(g);
+        if (begin) {
+            draw(g);
+        }
+        else {
+            start(g);
+        }
     }
 
     public void draw(Graphics g) {
@@ -94,11 +118,23 @@ public class GamePanel extends JPanel implements ActionListener {
             //Draw score
             g.setColor(Color.red);
             g.setFont(new Font("Arial", Font.BOLD, 25));
-            FontMetrics metrics = getFontMetrics(g.getFont());
-            String text = "Score: " + applesEaten;
-            g.drawString(text, (WIDTH - metrics.stringWidth(text)) / 2, g.getFont().getSize());
+            FontMetrics metrics1 = getFontMetrics(g.getFont());
+            String textScore = "Score: " + applesEaten;
+            g.drawString(textScore, (WIDTH - metrics1.stringWidth(textScore)) / 3 * 2, g.getFont().getSize());
+
+            //Draw highscore
+            g.setColor(Color.red);
+            g.setFont(new Font("Arial", Font.BOLD, 25));
+            FontMetrics metrics2 = getFontMetrics(g.getFont());
+            String textRecord = "Record: " + highScore;
+            g.drawString(textRecord, (WIDTH - metrics2.stringWidth(textRecord)) / 3, g.getFont().getSize());
         }
         else {
+            if (applesEaten > highScore) {
+                highScore = applesEaten;
+                isRecord = true;
+            }
+
             if (gameWon) {
                 gameWon(g);
             }
@@ -151,7 +187,7 @@ public class GamePanel extends JPanel implements ActionListener {
     }
 
     public void checkWin() {
-        if (applesEaten == GAME_UNITS) {
+        if (bodyParts == GAME_UNITS) {
             gameWon = true;
             running = false;
             timer.stop();
@@ -161,8 +197,8 @@ public class GamePanel extends JPanel implements ActionListener {
     public void checkApple() {
         if (x[0] == appleX && y[0] == appleY) {
             applesEaten++;
-            checkWin();
             bodyParts++;
+            checkWin();
             newApple();
         }
     }
@@ -232,6 +268,14 @@ public class GamePanel extends JPanel implements ActionListener {
         String textRetry = "Press any key to restart";
         g.drawString(textRetry, (WIDTH - metrics3.stringWidth(textRetry)) / 2, HEIGHT  / 3 * 2);
 
+        // Draw if record
+        if(isRecord) {
+            g.setColor(Color.green);
+            g.setFont(new Font("Arial", Font.BOLD, 25));
+            FontMetrics metrics4 = getFontMetrics(g.getFont());
+            String textRecord = "NEW RECORD! CONGRATULATIONS!";
+            g.drawString(textRecord, (WIDTH - metrics4.stringWidth(textRecord)) / 2, HEIGHT / 4);
+        }
     }
 
     @Override
@@ -247,38 +291,43 @@ public class GamePanel extends JPanel implements ActionListener {
 
     public class MyKeyAdapter extends KeyAdapter {
         public void keyPressed(KeyEvent e) {
-            if (!gameOver) {
-                if (!moved) {
-                    switch (e.getKeyCode()) {
-                        case KeyEvent.VK_LEFT:
-                            if (direction != Direction.RIGHT) {
-                                direction = Direction.LEFT;
-                                moved = true;
-                            }
-                            break;
-                        case KeyEvent.VK_RIGHT:
-                            if (direction != Direction.LEFT) {
-                                direction = Direction.RIGHT;
-                                moved = true;
-                            }
-                            break;
-                        case KeyEvent.VK_UP:
-                            if (direction != Direction.DOWN) {
-                                direction = Direction.UP;
-                                moved = true;
-                            }
-                            break;
-                        case KeyEvent.VK_DOWN:
-                            if (direction != Direction.UP) {
-                                direction = Direction.DOWN;
-                                moved = true;
-                            }
-                            break;
+            if(begin) {
+                if (!gameOver) {
+                    if (!moved) {
+                        switch (e.getKeyCode()) {
+                            case KeyEvent.VK_LEFT:
+                                if (direction != Direction.RIGHT) {
+                                    direction = Direction.LEFT;
+                                    moved = true;
+                                }
+                                break;
+                            case KeyEvent.VK_RIGHT:
+                                if (direction != Direction.LEFT) {
+                                    direction = Direction.RIGHT;
+                                    moved = true;
+                                }
+                                break;
+                            case KeyEvent.VK_UP:
+                                if (direction != Direction.DOWN) {
+                                    direction = Direction.UP;
+                                    moved = true;
+                                }
+                                break;
+                            case KeyEvent.VK_DOWN:
+                                if (direction != Direction.UP) {
+                                    direction = Direction.DOWN;
+                                    moved = true;
+                                }
+                                break;
+                        }
                     }
+                } else {
+                    restart();
                 }
             }
             else {
-                restart();
+                begin = true;
+                startGame();
             }
         }
     }
